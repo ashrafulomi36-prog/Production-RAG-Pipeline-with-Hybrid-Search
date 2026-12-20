@@ -1,0 +1,8 @@
+tests
+data
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+requirements-dev.txt
+requirements-local.txt
