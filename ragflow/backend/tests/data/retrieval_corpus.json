@@ -1,0 +1,146 @@
+[
+ {
+  "topic": "refund",
+  "passage_en": "Customers may request a refund within 14 days of purchase. The money is returned to the original payment method.",
+  "passage_bn": "গ্রাহক পণ্য কেনার ১৪ দিনের মধ্যে টাকা ফেরত চাইতে পারবেন। যে মাধ্যমে মূল্য পরিশোধ করা হয়েছিল সেই মাধ্যমেই অর্থ ফেরত দেওয়া হবে।",
+  "query_en": "How long do I have to get my money back?",
+  "query_bn": "টাকা ফেরত পেতে কত দিনের মধ্যে আবেদন করতে হবে?",
+  "query_mixed": "refund পেতে কয় দিন সময় আছে?",
+  "query_banglish": "taka ferot pete koto diner moddhe abedon korte hobe?"
+ },
+ {
+  "topic": "exchange",
+  "passage_en": "A damaged item can be exchanged for a new one if the box and receipt are kept.",
+  "passage_bn": "মোড়ক ও রসিদ সংরক্ষণ করা থাকলে ত্রুটিপূর্ণ পণ্য বদলে নতুন পণ্য নেওয়া যাবে।",
+  "query_en": "Can I swap a broken product for another one?",
+  "query_bn": "নষ্ট জিনিস কি পাল্টে নেওয়া যায়?",
+  "query_mixed": "damaged product কি exchange করা যাবে?",
+  "query_banglish": "noshto jinish ki palte neowa jay?"
+ },
+ {
+  "topic": "delivery",
+  "passage_en": "Orders inside Dhaka arrive in two working days; other districts take up to five days.",
+  "passage_bn": "ঢাকার ভেতরে দুই কর্মদিবসে এবং অন্যান্য জেলায় সর্বোচ্চ পাঁচ দিনে পণ্য পৌঁছে দেওয়া হয়।",
+  "query_en": "When will my parcel reach a district outside the capital?",
+  "query_bn": "রাজধানীর বাইরে পার্সেল পৌঁছাতে কত সময় লাগে?",
+  "query_mixed": "Dhaka র বাইরে delivery কত দিন লাগে?",
+  "query_banglish": "rajdhanir baire parcel pouchate koto somoy lage?"
+ },
+ {
+  "topic": "warranty",
+  "passage_en": "The laptop carries a one-year warranty on parts, excluding the battery and charger.",
+  "passage_bn": "ল্যাপটপের যন্ত্রাংশে এক বছরের ওয়ারেন্টি আছে, তবে ব্যাটারি ও চার্জার এর আওতায় পড়ে না।",
+  "query_en": "Is the battery covered by the guarantee?",
+  "query_bn": "ব্যাটারি কি ওয়ারেন্টির মধ্যে পড়ে?",
+  "query_mixed": "laptop এর battery তে warranty আছে?",
+  "query_banglish": "battery ki warranty r moddhe pore?"
+ },
+ {
+  "topic": "annual_leave",
+  "passage_en": "Every employee earns 20 days of paid annual leave, which must be approved by a manager in advance.",
+  "passage_bn": "প্রত্যেক কর্মী বছরে ২০ দিন সবেতন বার্ষিক ছুটি পান, যা আগে থেকে ব্যবস্থাপকের অনুমোদন নিতে হয়।",
+  "query_en": "How many vacation days do staff get each year?",
+  "query_bn": "কর্মচারীরা বছরে কত দিন বেড়ানোর ছুটি পান?",
+  "query_mixed": "বছরে annual leave কয় দিন?",
+  "query_banglish": "kormochari ra bochore koto din berano r chuti pan?"
+ },
+ {
+  "topic": "sick_leave",
+  "passage_en": "For illness lasting more than three days, a doctor's certificate has to be submitted.",
+  "passage_bn": "তিন দিনের বেশি অসুস্থ থাকলে চিকিৎসকের সনদপত্র জমা দিতে হবে।",
+  "query_en": "Do I need a medical note if I am unwell for a week?",
+  "query_bn": "এক সপ্তাহ জ্বরে ভুগলে কি ডাক্তারের কাগজ লাগবে?",
+  "query_mixed": "sick হলে doctor certificate কখন লাগে?",
+  "query_banglish": "ek soptaho jore bhugle ki daktarer kagoj lagbe?"
+ },
+ {
+  "topic": "tuition_fee",
+  "passage_en": "The tuition fee for each semester is 25,000 taka and can be paid in two instalments.",
+  "passage_bn": "প্রতি সেমিস্টারের বেতন ২৫,০০০ টাকা, যা দুই কিস্তিতে দেওয়া যায়।",
+  "query_en": "What does one term of study cost?",
+  "query_bn": "এক সেমিস্টার পড়তে কত খরচ হয়?",
+  "query_mixed": "semester tuition fee কত টাকা?",
+  "query_banglish": "ek semester porte koto khoroch hoy?"
+ },
+ {
+  "topic": "admission_fee",
+  "passage_en": "A one-time admission fee of 5,000 taka is charged when a new student enrols.",
+  "passage_bn": "নতুন শিক্ষার্থী ভর্তির সময় এককালীন ৫,০০০ টাকা ভর্তি ফি দিতে হয়।",
+  "query_en": "How much do I pay when I first enrol?",
+  "query_bn": "প্রথমবার নাম লেখাতে কত টাকা লাগে?",
+  "query_mixed": "admission এর সময় কত fee দিতে হয়?",
+  "query_banglish": "prothombar naam lekhate koto taka lage?"
+ },
+ {
+  "topic": "password",
+  "passage_en": "To reset a forgotten password, click the link sent to your registered email address.",
+  "passage_bn": "পাসওয়ার্ড ভুলে গেলে নিবন্ধিত ইমেইলে পাঠানো লিংকে ক্লিক করে নতুন পাসওয়ার্ড দিন।",
+  "query_en": "I cannot remember my login secret, what should I do?",
+  "query_bn": "লগইন করার গোপন সংকেত মনে না থাকলে কী করব?",
+  "query_mixed": "password ভুলে গেছি, reset করব কিভাবে?",
+  "query_banglish": "login korar gopon sonket mone na thakle ki korbo?"
+ },
+ {
+  "topic": "library",
+  "passage_en": "Books borrowed from the library must be returned within three weeks or a fine applies.",
+  "passage_bn": "গ্রন্থাগার থেকে নেওয়া বই তিন সপ্তাহের মধ্যে ফেরত না দিলে জরিমানা দিতে হবে।",
+  "query_en": "What happens if I keep a borrowed book too long?",
+  "query_bn": "ধার করা বই দেরিতে জমা দিলে কী হয়?",
+  "query_mixed": "library র book কত দিনের মধ্যে return করতে হয়?",
+  "query_banglish": "dhar kora boi deri te joma dile ki hoy?"
+ },
+ {
+  "topic": "flood",
+  "passage_en": "Heavy monsoon rain flooded low-lying villages, forcing thousands of families into shelters.",
+  "passage_bn": "প্রবল বর্ষণে নিচু গ্রামগুলো প্লাবিত হওয়ায় হাজার হাজার পরিবার আশ্রয়কেন্দ্রে উঠেছে।",
+  "query_en": "Why did people leave their homes during the rainy season?",
+  "query_bn": "বর্ষাকালে মানুষ ঘরবাড়ি ছেড়ে গেল কেন?",
+  "query_mixed": "flood এর কারণে মানুষ কোথায় গেছে?",
+  "query_banglish": "borshakale manush ghorbari chere gelo keno?"
+ },
+ {
+  "topic": "rice",
+  "passage_en": "Farmers sow Boro rice in winter and harvest it before the monsoon begins.",
+  "passage_bn": "কৃষকেরা শীতকালে বোরো ধান রোপণ করেন এবং বর্ষা শুরুর আগেই তা ঘরে তোলেন।",
+  "query_en": "In which season is the Boro crop planted?",
+  "query_bn": "বোরো ফসল কোন ঋতুতে লাগানো হয়?",
+  "query_mixed": "Boro rice কখন harvest করা হয়?",
+  "query_banglish": "boro fosol kon ritu te lagano hoy?"
+ },
+ {
+  "topic": "diabetes",
+  "passage_en": "People with diabetes should check blood sugar regularly and limit sweet food.",
+  "passage_bn": "ডায়াবেটিস রোগীদের নিয়মিত রক্তের শর্করা পরীক্ষা করা এবং মিষ্টি খাবার কম খাওয়া উচিত।",
+  "query_en": "What diet advice is given for high blood glucose?",
+  "query_bn": "রক্তে চিনি বেশি থাকলে খাওয়াদাওয়ায় কী মানতে হবে?",
+  "query_mixed": "diabetes রোগীর কী করা উচিত?",
+  "query_banglish": "rokte chini beshi thakle khawa dawa y ki mante hobe?"
+ },
+ {
+  "topic": "meeting",
+  "passage_en": "The weekly project meeting is held every Sunday at 10 am in the second-floor conference room.",
+  "passage_bn": "সাপ্তাহিক প্রকল্প সভা প্রতি রবিবার সকাল ১০টায় দ্বিতীয় তলার সম্মেলন কক্ষে অনুষ্ঠিত হয়।",
+  "query_en": "Where and when does the team gather each week?",
+  "query_bn": "দল প্রতি সপ্তাহে কোথায় কখন বসে?",
+  "query_mixed": "weekly meeting কোন room এ হয়?",
+  "query_banglish": "dol proti soptahe kothay kokhon bose?"
+ },
+ {
+  "topic": "internet",
+  "passage_en": "If the broadband connection drops, restart the router and wait two minutes before calling support.",
+  "passage_bn": "ব্রডব্যান্ড সংযোগ বিচ্ছিন্ন হলে রাউটার পুনরায় চালু করে দুই মিনিট অপেক্ষা করুন, তারপর সহায়তায় ফোন করুন।",
+  "query_en": "My wifi stopped working, what is the first step?",
+  "query_bn": "নেট চলছে না, সবার আগে কী করব?",
+  "query_mixed": "internet না থাকলে router কি করব?",
+  "query_banglish": "net cholche na, sobar age ki korbo?"
+ },
+ {
+  "topic": "election",
+  "passage_en": "Citizens aged 18 or above may register as voters with their national identity card.",
+  "passage_bn": "১৮ বছর বা তার বেশি বয়সী নাগরিক জাতীয় পরিচয়পত্র দিয়ে ভোটার হিসেবে নিবন্ধন করতে পারেন।",
+  "query_en": "What is the minimum age to sign up to vote?",
+  "query_bn": "ভোট দেওয়ার জন্য নাম তুলতে কত বয়স হতে হয়?",
+  "query_mixed": "voter registration করতে NID লাগে?",
+  "query_banglish": "vote deoar jonno naam tulte koto boyos hote hoy?"
+ }
+]

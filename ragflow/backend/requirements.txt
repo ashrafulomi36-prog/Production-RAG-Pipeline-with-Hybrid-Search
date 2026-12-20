@@ -1,0 +1,12 @@
+# What runs on Vercel (serverless). Keep it small: the deployed function must stay under 500 MB.
+fastapi==0.168.0
+uvicorn==0.56.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.34
+sqlalchemy==2.1.10
+psycopg[binary]==3.3.10
+pymupdf==1.28.2
+fastembed==0.9.1
+httpx==0.29.0
+pyjwt[crypto]==2.15.1

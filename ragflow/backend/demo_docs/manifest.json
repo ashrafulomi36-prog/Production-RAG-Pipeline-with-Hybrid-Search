@@ -1,0 +1,162 @@
+{
+  "documents": [
+    {
+      "file": "hybrid-retrieval-primer.pdf",
+      "title": "Hybrid retrieval primer",
+      "language": "en",
+      "badge": "English PDF",
+      "questions": [
+        {
+          "text": "Why combine dense retrieval with BM25?",
+          "kind": "multi",
+          "expect": "Each finds what the other misses: meaning versus exact terms."
+        },
+        {
+          "text": "What overlap is suggested for chunks?",
+          "kind": "fact",
+          "expect": "150 characters (chunks of about 1,000)."
+        },
+        {
+          "text": "What is the RRF constant k usually set to?",
+          "kind": "fact",
+          "expect": "60."
+        },
+        {
+          "text": "Work out the RRF score for rank 1 in one list and rank 3 in another.",
+          "kind": "fact",
+          "expect": "1/61 + 1/63, about 0.0323."
+        },
+        {
+          "text": "What does page 5 say about limitations?",
+          "kind": "page",
+          "expect": "OCR errors, tables and formulas, languages, missed passages."
+        },
+        {
+          "text": "How should the system behave when the passages do not contain the answer?",
+          "kind": "fact",
+          "expect": "Say so instead of guessing."
+        },
+        {
+          "text": "Which GPU does the author recommend for embedding?",
+          "kind": "absent",
+          "expect": "Not in the document: the answer should say so."
+        }
+      ]
+    },
+    {
+      "file": "ai-introduction-bn.pdf",
+      "title": "কৃত্রিম বুদ্ধিমত্তার পরিচিতি",
+      "language": "bn",
+      "badge": "Bengali PDF",
+      "questions": [
+        {
+          "text": "কৃত্রিম বুদ্ধিমত্তা কী?",
+          "kind": "bengali",
+          "expect": "A branch of computer science that makes machines able to think, learn and decide."
+        },
+        {
+          "text": "যন্ত্র শিখন কত প্রকার ও কী কী?",
+          "kind": "bengali",
+          "expect": "Three: supervised, unsupervised, reward-based."
+        },
+        {
+          "text": "তত্ত্বাবধানবিহীন শিখনের একটি উদাহরণ দাও।",
+          "kind": "bengali",
+          "expect": "Grouping customers by shopping behaviour."
+        },
+        {
+          "text": "নৈতিকতা সম্পর্কে পৃষ্ঠা ৩-এ কী বলা হয়েছে?",
+          "kind": "page",
+          "expect": "Four principles: privacy, fairness, transparency, accountability."
+        },
+        {
+          "text": "What are the three kinds of machine learning in this document?",
+          "kind": "multi",
+          "expect": "Cross-language: answers the English question from Bengali text."
+        },
+        {
+          "text": "বাংলাদেশে কতজন এআই প্রকৌশলী আছেন?",
+          "kind": "absent",
+          "expect": "Not in the document: the answer should say so."
+        }
+      ]
+    },
+    {
+      "file": "retrieval-metrics.pdf",
+      "title": "Measuring retrieval quality",
+      "language": "en",
+      "badge": "Tables and formulas",
+      "questions": [
+        {
+          "text": "What is the MRR of Hybrid + rerank in Table 1?",
+          "kind": "table",
+          "expect": "0.74."
+        },
+        {
+          "text": "Which configuration has the highest nDCG@10?",
+          "kind": "table",
+          "expect": "Hybrid + rerank (0.77)."
+        },
+        {
+          "text": "How is Recall@k defined?",
+          "kind": "table",
+          "expect": "|relevant ∩ top-k| / |relevant|."
+        },
+        {
+          "text": "In the worked example, what are Precision@5 and Recall@5?",
+          "kind": "multi",
+          "expect": "0.60 and 0.75."
+        },
+        {
+          "text": "How many candidates go to the reranker?",
+          "kind": "table",
+          "expect": "20 (Table 2)."
+        },
+        {
+          "text": "Why did reranking not change Recall@5?",
+          "kind": "multi",
+          "expect": "It only reorders the same candidates."
+        },
+        {
+          "text": "How long does the reranking stage take?",
+          "kind": "absent",
+          "expect": "Not in the document: the answer should say so."
+        }
+      ]
+    },
+    {
+      "file": "digital-safety-bn-ocr.pdf",
+      "title": "ডিজিটাল নিরাপত্তার মৌলিক নিয়ম",
+      "language": "bn",
+      "badge": "Bengali · OCR repair",
+      "ocr": true,
+      "questions": [
+        {
+          "text": "শক্তিশালী পাসওয়ার্ড কেমন হওয়া উচিত?",
+          "kind": "bengali",
+          "expect": "At least twelve characters, mixed upper/lower case, digits and symbols, not reused (read by OCR)."
+        },
+        {
+          "text": "দুই ধাপের যাচাইকরণ কী?",
+          "kind": "bengali",
+          "expect": "Confirming login with a code sent to the phone in addition to the password."
+        },
+        {
+          "text": "ফিশিং চেনার তিনটি উপায় কী কী?",
+          "kind": "bengali",
+          "expect": "Unknown sender, pressure to hurry, suspicious links."
+        },
+        {
+          "text": "What is phishing, according to this document?",
+          "kind": "multi",
+          "expect": "Cross-language: a deception using fake emails or messages to steal passwords or personal data."
+        },
+        {
+          "text": "পাসওয়ার্ড ম্যানেজার কোনটি ভালো?",
+          "kind": "absent",
+          "expect": "Not in the document: the answer should say so."
+        }
+      ]
+    }
+  ]
+}
