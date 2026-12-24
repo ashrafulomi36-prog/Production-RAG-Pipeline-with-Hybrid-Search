@@ -26,6 +26,10 @@ export interface OcrState {
 export interface IndexOverview {
   model_available: boolean;
   problem: string | null;
+  /** "worker": the server indexes in the background. "on_demand": this app drives it step by step. */
+  index_mode: "worker" | "on_demand";
+  /** Where OCR runs: on the server, in this browser, or nowhere. */
+  ocr_mode: "server" | "browser" | "off";
 }
 
 export type FileType = "pdf" | "txt" | "md";
@@ -184,6 +188,67 @@ export async function runOcr(id: string): Promise<void> {
 
 export async function getIndexStatus(): Promise<IndexOverview> {
   return (await request("/api/index/status")).json();
+}
+
+/** Embed for a few seconds, then return the document. Call again until it is searchable. */
+export async function indexStep(id: string): Promise<DocumentItem> {
+  const response = await request(`/api/documents/${encodeURIComponent(id)}/index/step`, {
+    method: "POST",
+    signal: AbortSignal.timeout(90000),
+  });
+  return response.json();
+}
+
+export async function getMe(): Promise<{ id: string; is_admin: boolean }> {
+  return (await request("/api/me")).json();
+}
+
+/** The routes that take OCR text from the browser, for your documents or the demo's. */
+export interface OcrApi {
+  pages(id: string): Promise<{ pages: number[]; done: number[] }>;
+  start(id: string): Promise<DocumentItem>;
+  submit(id: string, page: number, text: string): Promise<DocumentItem>;
+  failed(id: string): Promise<DocumentItem>;
+}
+
+export function ocrApi(base: "/api/documents" | "/api/admin/demo/documents"): OcrApi {
+  const json = { "Content-Type": "application/json" };
+  const at = (id: string) => `${base}/${encodeURIComponent(id)}/ocr`;
+  return {
+    async pages(id) {
+      return (await request(`${at(id)}/pages`)).json();
+    },
+    async start(id) {
+      return (await request(`${at(id)}/start`, { method: "POST" })).json();
+    },
+    async submit(id, page, text) {
+      const response = await request(`${at(id)}/pages/${page}`, {
+        method: "PUT",
+        headers: json,
+        body: JSON.stringify({ text }),
+        signal: AbortSignal.timeout(90000), // the last page rebuilds the whole document
+      });
+      return response.json();
+    },
+    async failed(id) {
+      return (await request(`${at(id)}/failed`, { method: "POST" })).json();
+    },
+  };
+}
+
+/** Administrator only: load the sample documents. */
+export async function seedDemo(): Promise<{
+  documents: { file: string; outcome: string }[];
+  remaining: number;
+  /** Demo documents whose damaged pages wait for this browser to read them. */
+  ocr: { id: string; file: string }[];
+}> {
+  return (await request("/api/admin/demo/seed", { method: "POST", signal: AbortSignal.timeout(90000) })).json();
+}
+
+/** Administrator only: embed the next unfinished sample document for a few seconds. */
+export async function demoStep(): Promise<{ remaining: number }> {
+  return (await request("/api/admin/demo/step", { method: "POST", signal: AbortSignal.timeout(90000) })).json();
 }
 
 /** Uses XMLHttpRequest because fetch cannot report upload progress. */

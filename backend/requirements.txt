@@ -1,14 +1,12 @@
+# What runs on Vercel (serverless). Keep it small: the deployed function must stay under 500 MB.
 fastapi==0.168.0
 uvicorn==0.56.0
 pydantic==2.14.4
 pydantic-settings==2.16.4
 python-multipart==0.0.34
 sqlalchemy==2.1.10
-# Stay on 1.x: 2.x also installs NumPy, ONNX Runtime and layout models. AGPL-3.0.
+psycopg[binary]==3.3.10
 pymupdf==1.28.2
-# Local embeddings (ONNX, CPU) and the vector store.
 fastembed==0.9.1
-qdrant-client==1.20.1
-# Calls the Groq API.
 httpx==0.29.0
 pyjwt[crypto]==2.15.1

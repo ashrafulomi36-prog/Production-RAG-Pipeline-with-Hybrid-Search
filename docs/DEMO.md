@@ -8,6 +8,8 @@
 python -m app.seed_demo            # adds missing ones; --replace reloads all
 ```
 
+**On Vercel + Supabase** there is no terminal: sign in as the administrator (your user id in `ADMIN_USER_IDS`) and press **Load sample documents** on the dashboard. The OCR sample is repaired by your browser right after loading: keep the tab open until it says the demo is ready.
+
 The running backend indexes them in the background. The page shows a green dot when a document is searchable. Samples are rebuilt from source with `python scripts/build_demo_docs.py --bengali-font NotoSansBengali.ttf`.
 
 ## The samples

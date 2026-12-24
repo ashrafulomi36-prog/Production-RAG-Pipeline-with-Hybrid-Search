@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Eye, FileText, MessageSquare, Search, Sparkles } from "lucide-react";
+import { AdminCard } from "@/components/dashboard/admin-card";
 import { BackendStatus } from "@/components/dashboard/backend-status";
 import { UploadDropzone } from "@/components/documents/upload-dropzone";
 import { UploadQueue, type UploadItem } from "@/components/documents/upload-queue";
@@ -59,6 +60,8 @@ export function Dashboard() {
         </h1>
         <BackendStatus />
       </div>
+
+      <AdminCard />
 
       <ul className="grid gap-3 sm:grid-cols-3">
         {ACTIONS.map(({ href, label, icon: Icon }) => (

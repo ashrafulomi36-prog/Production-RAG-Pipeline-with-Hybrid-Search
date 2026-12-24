@@ -24,8 +24,10 @@ def index_status(
     return IndexOverview(
         model=embedder.fingerprint,
         model_available=embedder.available(),
-        store="server" if settings.qdrant_url else "embedded",
+        store="postgres" if settings.vector_backend == "pgvector" else ("server" if settings.qdrant_url else "embedded"),
         problem=request.app.state.indexer.problem,
+        index_mode="on_demand" if settings.serverless else "worker",
+        ocr_mode=settings.ocr_mode if settings.ocr_enabled else "off",
         **{state.value: counts.get(state, 0) for state in IndexStatus},
     )
 

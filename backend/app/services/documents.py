@@ -113,7 +113,7 @@ class DocumentService:
             document.status = DocumentStatus.READY
             # Queued in the same transaction, so a ready document is never forgotten.
             self.session.add(pending_row(document_id))
-            if result.damaged_pages:
+            if result.damaged_pages and self.settings.ocr_enabled:
                 self.session.add(
                     OcrJob(
                         document_id=document_id,

@@ -3,6 +3,7 @@ import { IndexProgress } from "@/components/documents/index-progress";
 import { OcrStatus } from "@/components/documents/ocr-status";
 import { Button } from "@/components/ui/button";
 import type { DocumentItem } from "@/lib/api";
+import type { OcrProgress } from "@/lib/ocr";
 import { formatBytes, formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -27,12 +28,16 @@ export function DocumentList({
   onRetry,
   onRunOcr,
   onPreview,
+  ocrMode,
+  ocrProgress,
 }: {
   items: DocumentItem[];
   onDelete: (item: DocumentItem) => void;
   onRetry: (item: DocumentItem) => void;
   onRunOcr: (item: DocumentItem) => void;
   onPreview: (item: DocumentItem) => void;
+  ocrMode?: "server" | "browser" | "off";
+  ocrProgress?: Record<string, OcrProgress>;
 }) {
   return (
     <ul className="grid gap-3" aria-label="Documents">
@@ -67,7 +72,7 @@ export function DocumentList({
                 </p>
               )}
               {item.index && <IndexProgress item={item} onRetry={onRetry} />}
-              <OcrStatus item={item} onRun={onRunOcr} />
+              <OcrStatus item={item} onRun={onRunOcr} mode={ocrMode} progress={ocrProgress?.[item.id] ?? null} />
             </div>
             <div className="flex shrink-0 gap-1">
               <Button variant="ghost" size="icon-sm" aria-label={`Preview ${item.original_filename}`} disabled={item.status !== "ready"} onClick={() => onPreview(item)}>

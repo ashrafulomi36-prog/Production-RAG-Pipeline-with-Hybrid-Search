@@ -104,6 +104,18 @@ class OcrJob(Base):
     error_message: Mapped[str | None] = mapped_column(String(500))
 
 
+class OcrPageText(Base):
+    """Text the browser read from one damaged page, kept until every page has arrived."""
+
+    __tablename__ = "ocr_page_texts"
+
+    document_id: Mapped[UUID] = mapped_column(
+        ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True
+    )
+    page: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(Text)
+
+
 class VectorCleanup(Base):
     """A deleted document whose vectors still have to be removed."""
 

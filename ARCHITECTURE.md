@@ -6,7 +6,7 @@
 Browser ──> Next.js on Vercel (UI only)
    │  └── sign in / sign up ──> Supabase Auth ──> signed JWT
    │
-   └── HTTPS + Authorization: Bearer <JWT> ──> Caddy ──> FastAPI ──> services ──> rag pipeline
+   └── HTTPS + Authorization: Bearer <JWT> ──> FastAPI (a Vercel function) ──> services ──> rag pipeline
                                                            │              │
                                                       SQLite        embedding model,
                                                   (PostgreSQL ready) Qdrant, Groq
@@ -313,4 +313,4 @@ because citations depend on them.
 - Embed in small batches, outside the request cycle.
 - Rerank only a short candidate list.
 - Run generation on Groq, not locally.
-- Keep Docker optional; Qdrant also has an in-process local mode.
+- Qdrant (embedded) and local files remain for development; on Vercel the same code runs on Postgres + pgvector and Supabase Storage.

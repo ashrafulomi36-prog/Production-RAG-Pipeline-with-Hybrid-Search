@@ -27,6 +27,33 @@ logger = logging.getLogger("app.ocr")
 FAILED_MESSAGE = "OCR failed. Retry, or check the backend log."
 
 
+def replace_chunks(
+    sessions: sessionmaker[Session],
+    keywords: KeywordIndex,
+    settings: Settings,
+    document_id: UUID,
+    pages: list[PageText],
+) -> None:
+    """Swap a document's chunks for ones made from ``pages`` and queue it for indexing again."""
+    chunks = chunk_pages(pages, size=settings.chunk_size, overlap=settings.chunk_overlap)
+    with sessions() as session:
+        job = session.get(OcrJob, document_id)
+        if job is None:
+            return
+        repository = DocumentRepository(session)
+        repository.delete_chunks(document_id)
+        repository.add_chunks(document_id, chunks)
+        job.status = OcrStatus.COMPLETED
+        index = IndexRepository(session)
+        # All old vectors go: a new chunk may need fewer windows than the old one.
+        index.add_cleanup(document_id)
+        index.queue(document_id)
+        session.commit()
+    # After the commit, so anything read from now on is the new text.
+    keywords.discard(document_id)
+    logger.info("ocr finished", extra={"document_id": document_id, "chunks": len(chunks)})
+
+
 class OcrRunner:
     def __init__(
         self,
@@ -98,26 +125,8 @@ class OcrRunner:
         self._replace(document_id, pages)
 
     def _replace(self, document_id: UUID, pages: list[PageText]) -> None:
-        chunks = chunk_pages(
-            pages, size=self.settings.chunk_size, overlap=self.settings.chunk_overlap
-        )
-        with self.sessions() as session:
-            job = session.get(OcrJob, document_id)
-            if job is None:
-                return
-            repository = DocumentRepository(session)
-            repository.delete_chunks(document_id)
-            repository.add_chunks(document_id, chunks)
-            job.status = OcrStatus.COMPLETED
-            index = IndexRepository(session)
-            # All old vectors go: a new chunk may need fewer windows than the old one.
-            index.add_cleanup(document_id)
-            index.queue(document_id)
-            session.commit()
-        # After the commit, so anything read from now on is the new text.
-        self.keywords.discard(document_id)
+        replace_chunks(self.sessions, self.keywords, self.settings, document_id, pages)
         self.between_pages()
-        logger.info("ocr finished", extra={"document_id": document_id, "chunks": len(chunks)})
 
     def _update(self, document_id: UUID, **values: object) -> bool:
         with self.sessions() as session:

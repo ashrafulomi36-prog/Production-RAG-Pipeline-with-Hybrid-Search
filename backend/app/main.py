@@ -17,7 +17,7 @@ from app.core.config import Settings, get_settings
 from app.core.ratelimit import RateLimiter
 from app.core.logging import configure_logging
 from app.core.middleware import RequestGuardMiddleware, add_request_logging
-from app.db.migrate import ensure_schema
+from app.db.migrate import ensure_schema, secure_for_supabase
 from app.db.session import build_engine
 from app.db.tables import Base
 from app.rag.embeddings import Embedder
@@ -29,8 +29,10 @@ from app.rag.ocr import OcrEngine, TesseractOcr
 from app.rag.reranking import Reranker
 from app.rag.vector_store import VectorStore
 from app.services.documents import DocumentService
-from app.services.indexing import Indexer, IndexWorker
+from app.services.indexing import Indexer, IndexWorker, InlineWorker
+from app.services.ocr_browser import BrowserOcr
 from app.services.ocr import OcrRunner
+from app.services.remote_storage import SupabaseStorage
 from app.services.storage import FileStorage
 from app.services.usage import UsageService
 
@@ -44,6 +46,7 @@ def create_app(
     reranker: Reranker | None = None,
     generator: Generator | None = None,
     ocr_engine: OcrEngine | None = None,
+    storage: FileStorage | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.log_format)
@@ -58,17 +61,34 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = build_engine(settings.sqlalchemy_url)
+        engine = build_engine(settings.sqlalchemy_url, serverless=settings.serverless)
         Base.metadata.create_all(engine)  # creates missing tables
         ensure_schema(engine)  # adds columns that older databases lack
         app.state.session_factory = sessionmaker(engine, expire_on_commit=False)
         app.state.usage = UsageService(app.state.session_factory)
-        app.state.storage = FileStorage(settings.upload_dir)
-        with app.state.session_factory() as session:
-            DocumentService(session, app.state.storage, settings).recover()
+        if storage is not None:
+            app.state.storage = storage
+        elif settings.serverless:
+            app.state.storage = SupabaseStorage(
+                settings.supabase_url,
+                settings.supabase_service_key,
+                settings.storage_bucket,
+                settings.upload_dir,
+            )
+        else:
+            app.state.storage = FileStorage(settings.upload_dir)
+            # Finish what a stopped process left half done. Serverless requests are short
+            # and several instances run at once, so there is nothing to recover there.
+            with app.state.session_factory() as session:
+                DocumentService(session, app.state.storage, settings).recover()
         store = vector_store or build_vector_store(
-            settings, embedder.fingerprint, embedder.dimensions
+            settings, embedder.fingerprint, embedder.dimensions, engine
         )
+        if settings.vector_backend == "pgvector" and hasattr(store, "ensure"):
+            store.ensure()
+            secure_for_supabase(
+                engine, [*Base.metadata.tables, "chunk_vectors"]
+            )  # keep these tables out of Supabase's public API
         indexer = Indexer(
             app.state.session_factory,
             embedder,
@@ -84,7 +104,8 @@ def create_app(
             settings,
             between_pages=indexer.clean_up,
         )
-        worker = IndexWorker(indexer, ocr)
+        worker = InlineWorker(indexer) if settings.serverless else IndexWorker(indexer, ocr)
+        app.state.browser_ocr = BrowserOcr(app.state.session_factory, app.state.storage, keywords, settings)
         app.state.embedder, app.state.vector_store = embedder, store
         app.state.keyword_index = keywords
         app.state.ocr_engine, app.state.ocr = ocr_engine, ocr

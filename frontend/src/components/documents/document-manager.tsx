@@ -13,11 +13,13 @@ import { Input } from "@/components/ui/input";
 import {
   getIndexStatus,
   indexDocument,
+  ocrApi,
   runOcr,
   uploadDocument,
   type DocumentItem,
 } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
+import { ocrInBrowser, type OcrProgress } from "@/lib/ocr";
 import { cn } from "@/lib/utils";
 
 function message(error: unknown): string {
@@ -32,7 +34,8 @@ const FILTERS = [
 ] as const;
 
 export function DocumentManager() {
-  const { documents, total, maxUploadBytes, loaded, error: loadError, reload, openSource } = useWorkspace();
+  const { api, documents, ocrMode, total, maxUploadBytes, loaded, error: loadError, reload, openSource } = useWorkspace();
+  const [ocrProgress, setOcrProgress] = useState<Record<string, OcrProgress>>({});
   const [uploads, setUploads] = useState<UploadItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<DocumentItem | null>(null);
@@ -75,9 +78,21 @@ export function DocumentManager() {
   async function readWithOcr(item: DocumentItem) {
     setNotice(null);
     try {
-      await runOcr(item.id);
+      if (ocrMode === "browser") {
+        // Read the pages on this device, then the server rebuilds and re-indexes the document.
+        await ocrInBrowser({
+          id: item.id,
+          api: ocrApi("/api/documents"),
+          fetchFile: () => api.fetchFile(item.id),
+          onProgress: (progress) => setOcrProgress((current) => ({ ...current, [item.id]: progress })),
+        });
+      } else {
+        await runOcr(item.id);
+      }
     } catch (error) {
       setNotice(message(error));
+    } finally {
+      setOcrProgress((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== item.id)));
     }
     await reload();
   }
@@ -179,6 +194,8 @@ export function DocumentManager() {
           onRetry={(item) => void retry(item)}
           onRunOcr={(item) => void readWithOcr(item)}
           onDelete={(item) => { setNotice(null); setPending(item); }}
+          ocrMode={ocrMode}
+          ocrProgress={ocrProgress}
           onPreview={(item) => openSource({ documentId: item.id, filename: item.original_filename, fileType: item.file_type, page: 1, passage: null })}
         />
       )}

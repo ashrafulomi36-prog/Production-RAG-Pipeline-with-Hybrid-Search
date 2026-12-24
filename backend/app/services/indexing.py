@@ -6,6 +6,7 @@ never be overtaken by an older write for the same document.
 
 import logging
 import threading
+import time
 import traceback
 from collections.abc import Callable
 from datetime import timedelta
@@ -115,9 +116,36 @@ class Indexer:
             removed = True
         return removed
 
-    def _index(self, document_id: UUID) -> None:
+    def step(self, document_id: UUID, seconds: float) -> None:
+        """Embed for up to ``seconds``, stopping between batches, then return.
+
+        For hosts with no background thread (serverless): the browser calls this again
+        until the document is completed. Progress is kept in ``indexed_chunks``.
+        """
+        self.clean_up()
+        with self.sessions() as session:
+            repository = IndexRepository(session)
+            row = repository.get(document_id)
+            if row is None or row.status in (IndexStatus.COMPLETED, IndexStatus.FAILED):
+                return
+            if not self.embedder.available():
+                self.problem = "The embedding model could not be loaded."
+                return
+            if row.status == IndexStatus.PENDING:
+                repository.set_values(
+                    document_id,
+                    status=IndexStatus.INDEXING,
+                    model=self.embedder.fingerprint,
+                    indexed_chunks=0,
+                    truncated_chunks=0,
+                )
+                session.commit()
+        self.problem = None
+        self._index(document_id, deadline=time.monotonic() + seconds)
+
+    def _index(self, document_id: UUID, deadline: float | None = None) -> None:
         try:
-            self._embed_and_store(document_id)
+            self._embed_and_store(document_id, deadline)
         except (ModelUnavailable, VectorStoreUnavailable) as error:
             # Not this document's fault: wait, without using up its retries.
             self.problem = str(error)
@@ -139,14 +167,17 @@ class Indexer:
             )
             self._record_failure(document_id)
 
-    def _embed_and_store(self, document_id: UUID) -> None:
+    def _embed_and_store(self, document_id: UUID, deadline: float | None = None) -> None:
         with self.sessions() as session:
             repository = IndexRepository(session)
             chunks = repository.chunks(document_id)
             from_pdf = repository.file_type(document_id) == "pdf"
+            row = repository.get(document_id)
+            # A fresh run starts at 0; a resumed one carries on where the last request stopped.
+            begin = min(row.indexed_chunks or 0, len(chunks)) if row else 0
         self._update(document_id, total_chunks=len(chunks), error_message=None)
 
-        for start in range(0, len(chunks), self.batch_size):
+        for start in range(begin, len(chunks), self.batch_size):
             # Handle deletions between batches, then make sure ours still exists.
             self.clean_up()
             if self.should_stop() or not self._exists(document_id):
@@ -176,6 +207,8 @@ class Indexer:
                     session.commit()
                 self.clean_up()
                 return
+            if deadline is not None and time.monotonic() >= deadline and start + len(batch) < len(chunks):
+                return  # out of time for this request; it stays "indexing" and is resumed
 
         # Drop leftovers from an earlier run that produced more chunks.
         if chunks:
@@ -264,3 +297,26 @@ class IndexWorker:
         except Exception as error:  # the thread must survive a bad step
             logger.error("indexing step failed", extra={"error_type": type(error).__name__})
             return False
+
+
+class InlineWorker:
+    """Stands in for ``IndexWorker`` where nothing can run in the background.
+
+    ``wake`` is what the services call after a change; here it does the one thing that
+    must not wait, removing the vectors of deleted documents, right away.
+    """
+
+    def __init__(self, indexer: Indexer) -> None:
+        self.indexer = indexer
+
+    def start(self) -> None:
+        return None
+
+    def stop(self) -> None:
+        return None
+
+    def wake(self) -> None:
+        try:
+            self.indexer.clean_up()
+        except Exception:  # a failed cleanup is retried by the next change
+            logger.warning("cleanup failed", exc_info=True)

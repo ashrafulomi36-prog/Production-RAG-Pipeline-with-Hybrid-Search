@@ -30,7 +30,14 @@ The defaults below are the **production** limits. Outside `ENVIRONMENT=productio
 | `EMBEDDING_PROFILE`, `EMBEDDING_MODEL_FILE` | `e5-small-int8`, empty | Override the ONNX file on other CPUs |
 | `RERANKER_ENABLED`, `RERANKER_MODEL_FILE`, `RERANK_CANDIDATES` | true, empty, 20 | |
 | `QDRANT_URL`, `QDRANT_API_KEY` | empty | Empty means embedded Qdrant |
-| `API_DOMAIN` | | Used by Caddy in the compose file |
+| `SERVERLESS` | off; on when `VERCEL` is set | Everything in Supabase, no background threads, no OCR, vectors in pgvector, models fetched on first use into `/tmp` |
+| `DATABASE_URL` | SQLite | Supabase: the **Transaction pooler** URI (`postgresql://...:6543/postgres`) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` | | Required in serverless mode. The service key is a secret and bypasses all access rules |
+| `STORAGE_BUCKET` | `documents` | Private bucket, created on first use |
+| `OCR_ENABLED`, `OCR_MODE` | on, `server` (`browser` when serverless) | `server`: Tesseract on this machine; `browser`: pages are read by the visitor's browser (tesseract.js) and the text is sent back |
+| `VECTOR_BACKEND` | `qdrant` (`pgvector` when serverless) | `pgvector` keeps vectors in PostgreSQL |
+| `INDEX_STEP_SECONDS` | 20 | How long one "index step" request embeds before stopping |
+| `HF_TOKEN` | | Optional Hugging Face token for model downloads |
 
 ## Frontend (all public)
 
