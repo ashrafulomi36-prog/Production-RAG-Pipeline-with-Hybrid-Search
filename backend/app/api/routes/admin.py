@@ -36,7 +36,9 @@ def seed_demo(request: Request, session: Database) -> dict:
     """Load the sample documents (text extracted and split, vectors still to do)."""
     state = request.app.state
     if not (state.settings.demo_dir / "manifest.json").is_file():
-        raise AppError(404, "no_demo_files", "The sample documents are not part of this deployment.")
+                folder = state.settings.demo_dir
+        found = sorted(p.name for p in folder.iterdir()) if folder.is_dir() else "folder missing"
+        raise AppError(404, "no_demo_files", f"Sample files not found. Looked in {folder}: {found}")
     outcomes = demo.seed(session, state.settings, state.storage)
     return {
         "documents": [{"file": name, "outcome": outcome} for name, outcome in outcomes],
