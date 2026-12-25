@@ -36,7 +36,7 @@ def seed_demo(request: Request, session: Database) -> dict:
     """Load the sample documents (text extracted and split, vectors still to do)."""
     state = request.app.state
     if not (state.settings.demo_dir / "manifest.json").is_file():
-                folder = state.settings.demo_dir
+        folder = state.settings.demo_dir
         found = sorted(p.name for p in folder.iterdir()) if folder.is_dir() else "folder missing"
         raise AppError(404, "no_demo_files", f"Sample files not found. Looked in {folder}: {found}")
     outcomes = demo.seed(session, state.settings, state.storage)
@@ -45,13 +45,3 @@ def seed_demo(request: Request, session: Database) -> dict:
         "remaining": len(demo.unfinished(session, state.settings)),
         "ocr": demo.needing_ocr(session, state.settings),
     }
-
-
-@router.post("/admin/demo/step", dependencies=[Depends(require_admin)])
-def step_demo(request: Request, session: Database) -> dict:
-    """Embed the next unfinished sample document for a few seconds. Repeat until remaining is 0."""
-    state = request.app.state
-    waiting = demo.unfinished(session, state.settings)
-    if waiting:
-        state.indexer.step(waiting[0], state.settings.index_step_seconds)
-    return {"remaining": len(demo.unfinished(session, state.settings))}
