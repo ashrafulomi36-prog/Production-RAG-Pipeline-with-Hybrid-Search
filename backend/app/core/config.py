@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     # documents belong to a reserved owner id that no real token may carry.
     demo_enabled: bool = True
     demo_owner_id: str = "demo-workspace"
-    demo_dir: Path = REPO_ROOT / "backend" / "demo_docs"
+    demo_dir: Path = Path(__file__).resolve().parents[2] / "demo_docs"
     demo_rate_limit_per_minute: int = Field(default=60, ge=1)  # per client address
     demo_chat_daily_per_ip: int = Field(default=10, ge=0)
     demo_search_daily_per_ip: int = Field(default=60, ge=0)
