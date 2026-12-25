@@ -201,3 +201,35 @@ def test_changing_model_reindexes_into_a_new_collection(settings, embedder):
         drain(client)
         assert state(client, document_id).model == "fake-2"
         assert vectors(client, document_id) == len(newer.passages)
+
+
+def test_indexing_can_be_done_in_short_resumable_steps(client, embedder):
+    document_id = add(client)
+    indexer = client.app.state.indexer
+    total = None
+    seen: list[int] = []
+    for _ in range(40):
+        indexer.step(document_id, 0)  # no time budget: one batch per call, then stop
+        row = state(client, document_id)
+        total = row.total_chunks
+        seen.append(row.indexed_chunks)
+        if row.status == "completed":
+            break
+    assert row.status == "completed" and row.indexed_chunks == total
+    assert seen[0] == min(client.app.state.indexer.batch_size, total) and len(seen) > 1  # it really paused
+    assert seen == sorted(seen)  # and carried on from where it stopped
+    assert vectors(client, document_id) >= total
+    assert len(embedder.passages) >= total and len(set(embedder.passages)) == len(set(embedder.passages))
+    indexer.step(document_id, 0)  # a finished document is left alone
+    assert state(client, document_id).status == "completed"
+
+
+def test_the_step_route_reports_progress_and_respects_ownership(client):
+    document_id = add(client)
+    client.app.state.settings = client.app.state.settings.model_copy(update={"index_step_seconds": 0})
+    info = client.post(f"/api/documents/{document_id}/index/step").json()
+    assert info["index"]["status"] in ("indexing", "completed")
+    from tests.auth_helpers import bearer
+
+    other = TestClient(client.app)
+    assert other.post(f"/api/documents/{document_id}/index/step", headers=bearer("user-b")).status_code == 404

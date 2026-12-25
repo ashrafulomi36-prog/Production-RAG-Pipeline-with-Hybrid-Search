@@ -12,7 +12,7 @@ Upload PDFs, text and Markdown, search them by meaning *and* exact words, and se
 
 ## Live demo
 
-**Not deployed yet.** A public demo (`/demo`, no account needed) is built in; the link will be added here after the checklist in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#verify-before-sharing-the-link) passes. Until then, run it locally (below).
+**Not deployed yet.** A public demo (`/demo`, no account needed) is built in; the link will be added here after the checklist in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#verify-before-you-share-the-link) passes. Until then, run it locally (below).
 
 ## Screenshots
 
@@ -25,7 +25,7 @@ Upload PDFs, text and Markdown, search them by meaning *and* exact words, and se
 | **Hybrid search** | Dense vectors (multilingual-e5-small) and BM25 with Bengali-aware tokens, merged by Reciprocal Rank Fusion, then re-scored by a cross-encoder |
 | **Grounded answers** | Groq `openai/gpt-oss-120b` may use only the retrieved passages, or says it cannot answer |
 | **Page citations** | Numbered sources open the original PDF at the cited page, with the passage shown |
-| **Bengali + OCR** | Bengali tokenization; damaged Bengali PDF pages can be re-read with Tesseract |
+| **Bengali + OCR** | Bengali tokenization; damaged Bengali PDF pages are re-read with Tesseract, on the server locally and **in your browser** (WebAssembly) on Vercel |
 | **Chat history** | Saved per user in Supabase with a ChatGPT-style sidebar: pinned and recent chats, View all, rename, pin, delete, and Ctrl/Cmd+K search |
 | **Side-by-side evidence** | Click a citation (or hover it for a preview) and the original page opens next to the answer |
 | **Private by default** | Sign-in, per-user documents and search, rate limits and quotas |
@@ -57,7 +57,7 @@ The model sees numbered passages and writes only source numbers. Filenames and p
 | Backend | Python, FastAPI, Pydantic, SQLAlchemy, Uvicorn, PyJWT |
 | RAG | PyMuPDF, Tesseract, FastEmbed (multilingual-e5-small), embedded Qdrant, BM25, RRF, mMARCO cross-encoder, Groq |
 | Data | SQLite (PostgreSQL-ready), files on disk |
-| Hosting target | Vercel Hobby, one Linux server with Caddy, Supabase Auth |
+| Hosting | GitHub, Vercel (website and API) and Supabase (accounts, documents, vectors, chat history). Nothing else to run |
 
 ## Local setup
 
@@ -94,7 +94,7 @@ Some PDFs show Bengali correctly but store it scrambled. Such pages are flagged 
 
 ## Deployment
 
-Frontend on Vercel Hobby or Netlify (both support this Next.js version), API on one small Linux server with Docker and Caddy, sign-in and chat history in Supabase. The Python API cannot run on Vercel or Netlify functions as built: it needs a persistent disk. The guide includes the free-tier limits as read on 16 December 2026 (including Oracle's reported cut to 2 OCPU / 12 GB, idle-instance reclamation and Supabase's weekly pause) and an ARM64 model-file warning: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `python -m app.check_deploy` verifies a server before you publish.
+Only GitHub, Vercel and Supabase (plus a free Groq key for the language model). The website and the Python API are two Vercel projects; accounts, uploaded files, vectors and chat history live in Supabase (Postgres with pgvector, and Storage). There is no server, no Docker and no disk: indexing runs in short steps that the website drives. Step-by-step guide, free-tier limits and troubleshooting: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). OCR runs in the browser on Vercel and the reranker is off by default; see the limitations. The guide includes the free-tier limits as read on 16 December 2026 (including Oracle's reported cut to 2 OCPU / 12 GB, idle-instance reclamation and Supabase's weekly pause) and an ARM64 model-file warning: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `python -m app.check_deploy` verifies a server before you publish.
 
 ## Environment variables
 
@@ -108,13 +108,13 @@ Supabase issues the token; the API verifies it on every request and takes the us
 
 | Check | Result |
 | --- | --- |
-| Backend (`pytest`) | **356 passed**, plus **7 row-level-security tests** when `pgserver` is installed; 20 deselected (they need the real models or a Groq key) |
+| Backend (`pytest`) | **362 passed**, plus **17 more** that run on a real PostgreSQL with pgvector (`pip install pgserver psycopg2-binary`): the Supabase storage and vector layers, the admin demo loading, and the chat-history access rules. 20 are deselected (they need the real models or a Groq key) |
 | Security tests | cross-user access, forged and expired tokens, algorithm confusion, quotas, rate limits, demo isolation, legacy-database upgrade |
 | Real-HTTP smoke test | run once against a production-mode server: auth, 404 isolation, demo, file preview, CORS, host check |
 | Frontend | `typecheck`, `lint`, `next build` and `npm test` (history helpers) pass |
 | Chat-history database rules | Run on a real PostgreSQL: another user can neither read nor change your chats |
 | Browser / device testing | **not done**; follow [docs/QA-CHECKLIST.md](docs/QA-CHECKLIST.md) |
-| Live deployment | **not done** |
+| Live deployment on Vercel + Supabase | **not done yet**; the serverless mode is tested against a real PostgreSQL and a fake of Supabase Storage |
 
 ```powershell
 cd backend;  .\.venv\Scripts\python.exe -m pytest

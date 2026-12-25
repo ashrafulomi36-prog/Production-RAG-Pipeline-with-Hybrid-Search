@@ -11,7 +11,7 @@ RAGFlow's own code is under the **GNU AGPL-3.0** (see `LICENSE`). That choice fo
 | Uvicorn, httpx, NumPy | BSD-3-Clause | |
 | FastEmbed, qdrant-client, python-multipart, pdf.js (`pdfjs-dist`) | Apache-2.0 | |
 | ONNX Runtime | MIT | |
-| Tesseract and `tessdata_fast` | Apache-2.0 | |
+| Tesseract, `tessdata_fast`, `tesseract.js` (WebAssembly build served from `public/ocr`) | Apache-2.0 | |
 | `intfloat/multilingual-e5-small` | MIT (model card) | Check the card for the pinned revision |
 | `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | Apache-2.0 (model card) | **Trained on MS MARCO-derived data released for non-commercial research.** Treat the model as research-only: do not claim unrestricted commercial use. `RERANKER_ENABLED=false` removes it |
 | Geist fonts | SIL OFL 1.1 | |

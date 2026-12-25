@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from app.api.deps import User, get_app_settings, get_document_service
 from app.core.config import Settings
 from app.models.document import DocumentDetail, DocumentList, DocumentRead
+from app.api.routes.ocr_browser import add_routes as add_ocr_routes
 from app.services.documents import DocumentService
 from app.services.files import stored_file
 
@@ -50,6 +51,18 @@ def get_document(document_id: UUID, service: Service):
 def index_document(document_id: UUID, service: Service):
     """Retry a failed index, or index a document again."""
     return service.describe([service.reindex(document_id)])[0]
+
+
+@router.post("/{document_id}/index/step", response_model=DocumentRead)
+def index_step(document_id: UUID, request: Request, service: Service):
+    """Embed for a few seconds. The app repeats this until the document is searchable."""
+    document = service.get(document_id)  # ownership check
+    state = request.app.state
+    state.indexer.step(document.id, state.settings.index_step_seconds)
+    return service.describe([service.get(document_id)])[0]
+
+
+add_ocr_routes(router, get_document_service)
 
 
 @router.post("/{document_id}/ocr", response_model=DocumentRead, status_code=status.HTTP_202_ACCEPTED)

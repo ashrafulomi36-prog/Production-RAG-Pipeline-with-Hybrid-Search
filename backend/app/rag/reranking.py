@@ -42,8 +42,15 @@ class FastEmbedReranker:
     """ONNX model on the CPU, loaded on first use. Never downloads at run time."""
 
     def __init__(
-        self, profile: RerankerProfile, cache_dir: Path, *, batch_size: int, threads: int
+        self,
+        profile: RerankerProfile,
+        cache_dir: Path,
+        *,
+        batch_size: int,
+        threads: int,
+        auto_download: bool = False,
     ) -> None:
+        self.auto_download = auto_download
         self.profile = profile
         self.cache_dir = cache_dir
         self.batch_size = batch_size
@@ -63,6 +70,11 @@ class FastEmbedReranker:
             return False
         try:
             return (self._snapshot(local_only=True) / self.profile.model_file).is_file()
+        except RerankerUnavailable:
+            if not self.auto_download:
+                return False
+        try:
+            return (self._snapshot(local_only=False) / self.profile.model_file).is_file()
         except RerankerUnavailable:
             return False
 

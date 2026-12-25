@@ -28,6 +28,11 @@ class IndexOverview(BaseModel):
     completed: int
     failed: int
     problem: str | None
+    # "worker": a background thread indexes. "on_demand": the app calls
+    # POST /documents/{id}/index/step until the document is completed (serverless).
+    index_mode: str = "worker"
+    # Where OCR runs: "server", "browser" or "off".
+    ocr_mode: str = "off"
 
 
 class RebuildResult(BaseModel):

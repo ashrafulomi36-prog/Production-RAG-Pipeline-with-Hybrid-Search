@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# OCR engine files, copied from node_modules by scripts/copy-ocr-assets.mjs
+/public/ocr/core/
+/public/ocr/worker.min.js

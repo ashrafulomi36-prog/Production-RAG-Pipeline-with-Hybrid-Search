@@ -33,6 +33,10 @@ def visitor(request: Request) -> str:
     if not state.settings.demo_enabled:
         raise AppError(404, "demo_disabled", "The demo is not available.")
     address = request.client.host if request.client else "unknown"
+    if state.settings.serverless:
+        # Behind Vercel's proxy the socket is the proxy's. It sets this header itself.
+        forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+        address = forwarded or request.headers.get("x-real-ip", "") or address
     state.demo_rate_limiter.check(address)
     return address
 

@@ -5,14 +5,42 @@ Values come from process environment variables, then the repository root
 ``os.environ`` directly.
 """
 
+import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
 
+from urllib.parse import quote, unquote
+
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+def normalize_database_url(url: str) -> str:
+    """Make a pasted PostgreSQL address safe to use, without ever printing it.
+
+    Passwords with ``@ : / # ? *`` or a bracketed ``[placeholder]`` are the usual trouble: the
+    credentials end at the LAST ``@``, and the password is percent-encoded so any character works.
+    """
+    match = re.match(r"^(?:postgres|postgresql)(?:\+\w+)?://(.*)$", url, re.DOTALL)
+    if not match:
+        return url  # SQLite or another database: leave it alone
+    rest = match.group(1)
+    if "@" not in rest:
+        raise ValueError(
+            "DATABASE_URL is incomplete: it must look like postgresql://USER:PASSWORD@HOST:PORT/postgres. "
+            "Everything from the @ onward (the host, port and database) is missing."
+        )
+    auth, _, location = rest.rpartition("@")
+    user, _, password = auth.partition(":")
+    if password.startswith("[") and password.endswith("]"):
+        password = password[1:-1]  # Supabase's template shows [YOUR-PASSWORD]: the brackets are not part of it
+    user, password = quote(unquote(user), safe=""), quote(unquote(password), safe="")
+    return f"postgresql+psycopg://{user}:{password}@{location}"
 
 
 DEVELOPMENT_LIMITS = {
@@ -33,6 +61,7 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         env_ignore_empty=True,
         extra="ignore",
+        hide_input_in_errors=True,  # a startup error must never print a password or key
     )
 
     app_name: str = "RAGFlow API"
@@ -100,7 +129,24 @@ class Settings(BaseSettings):
     rerank_candidates: int = Field(default=20, ge=1, le=50)
 
     # Unset means SQLite in data_dir. SecretStr keeps passwords out of logs.
+    # A Supabase connection string works as is (postgresql://...).
     database_url: SecretStr | None = None
+
+    # "pgvector" keeps vectors in PostgreSQL (Supabase); "qdrant" is the embedded/server store.
+    vector_backend: Literal["qdrant", "pgvector"] = "qdrant"
+
+    # Serverless mode (Vercel + Supabase): no disk, no background threads, no OCR.
+    # Turned on automatically when the VERCEL environment variable is present.
+    serverless: bool = False
+    supabase_url: str | None = None
+    supabase_service_key: SecretStr | None = None  # server only: it bypasses all access rules
+    storage_bucket: str = "documents"
+    index_step_seconds: float = Field(default=20.0, ge=1, le=120)  # embedding time per request
+    ocr_enabled: bool = True
+    # "server": Tesseract on this machine, run by the index worker. "browser": the visitor's
+    # browser reads the pages (tesseract.js) and sends the text back; no OCR software is needed here.
+    ocr_mode: Literal["server", "browser"] = "server"
+    model_auto_download: bool = False  # fetch model files on first use instead of by command
 
     # Unset means embedded Qdrant in data_dir (one process only).
     qdrant_url: str | None = None
@@ -129,6 +175,57 @@ class Settings(BaseSettings):
         # Below half the chunk size, every chunk is guaranteed to move forward.
         if self.chunk_overlap >= self.chunk_size // 2:
             raise ValueError("CHUNK_OVERLAP must be less than half of CHUNK_SIZE")
+        return self
+
+    @model_validator(mode="after")
+    def serverless_defaults(self) -> "Settings":
+        """On Vercel everything lives in Supabase and the machine keeps nothing between requests."""
+        if os.environ.get("VERCEL") and "serverless" not in self.model_fields_set:
+            self.serverless = True
+        if not self.serverless:
+            return self
+        defaults = {
+            "indexing_worker": False,
+            "ocr_enabled": True,
+            "ocr_mode": "browser",
+            "model_auto_download": True,
+            "vector_backend": "pgvector",
+            "reranker_enabled": False,  # a second model to fetch and run; opt in with RERANKER_ENABLED=true
+        }
+        for name, value in defaults.items():
+            if name not in self.model_fields_set:
+                setattr(self, name, value)
+        if "data_dir" not in self.model_fields_set:
+            self.data_dir = Path("/tmp/ragflow")  # the only writable place; models are cached here
+        missing = [
+            name
+            for name, value in (
+                ("DATABASE_URL", self.database_url),
+                ("SUPABASE_URL", self.supabase_url),
+                ("SUPABASE_SERVICE_KEY", self.supabase_service_key),
+            )
+            if not value
+        ]
+        if missing:
+            raise ValueError("Serverless mode needs " + ", ".join(missing))
+        return self
+
+    @model_validator(mode="after")
+    def check_database_url(self) -> "Settings":
+        """Fail at start with a clear message, and never show the address or its password."""
+        if not self.database_url:
+            return self
+        try:
+            url = make_url(self.sqlalchemy_url)
+            if url.get_backend_name() != "sqlite":
+                url.port  # noqa: B018 - parsing the port is what fails on a malformed address
+        except ValueError as error:
+            if str(error).startswith("DATABASE_URL"):
+                raise
+            raise ValueError(
+                "DATABASE_URL is malformed. Use the Supabase Transaction pooler address "
+                "(postgresql://USER:PASSWORD@HOST:6543/postgres) and check that the port is a number."
+            ) from None
         return self
 
     @model_validator(mode="after")
@@ -171,7 +268,7 @@ class Settings(BaseSettings):
     @property
     def sqlalchemy_url(self) -> str:
         if self.database_url:
-            return self.database_url.get_secret_value()
+            return normalize_database_url(self.database_url.get_secret_value())
         return f"sqlite:///{(self.data_dir / 'ragflow.db').as_posix()}"
 
 

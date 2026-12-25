@@ -65,8 +65,15 @@ class FastEmbedEmbedder:
     """ONNX model on the CPU, loaded on first use. Never downloads at run time."""
 
     def __init__(
-        self, profile: EmbeddingProfile, cache_dir: Path, *, batch_size: int, threads: int
+        self,
+        profile: EmbeddingProfile,
+        cache_dir: Path,
+        *,
+        batch_size: int,
+        threads: int,
+        auto_download: bool = False,
     ) -> None:
+        self.auto_download = auto_download  # serverless: nothing is installed by hand
         self.profile = profile
         self.fingerprint = profile.fingerprint
         self.dimensions = profile.dimensions
@@ -85,6 +92,11 @@ class FastEmbedEmbedder:
             return True
         try:
             return (self._snapshot(local_only=True) / self.profile.model_file).is_file()
+        except ModelUnavailable:
+            if not self.auto_download:
+                return False
+        try:  # first use on a fresh machine: fetch the pinned files once
+            return (self._snapshot(local_only=False) / self.profile.model_file).is_file()
         except ModelUnavailable:
             return False
 

@@ -23,7 +23,18 @@ RAGFlow is meant to be public, so the backend assumes every request is hostile.
 
 - Public, read-only, scoped to the reserved demo owner. There is no upload or delete route under `/api/demo`.
 - Limits: per-address request rate, per-address daily search/chat caps, and one daily Groq budget shared by all visitors.
-- Behind a proxy the address comes from `X-Forwarded-For`. Uvicorn only trusts it from the proxy (`--forwarded-allow-ips`); the compose file keeps the API unreachable except through Caddy.
+- On Vercel the visitor address comes from the `X-Forwarded-For` header that Vercel's own proxy sets. The per-minute visitor limit lives in memory, so it is per function instance; the daily per-visitor and shared caps are stored in the database and are exact.
+
+## Supabase specifics
+
+- The API uses the **service_role key**, which bypasses every access rule. It exists only in the API's Vercel project, never in the website, GitHub or the browser. The website holds the public anon key only.
+- Supabase serves every table in `public` to anyone holding the anon key unless Row Level Security is on. On every start the API enables RLS on **all of its own tables** (documents, passages, usage counters, vectors) with no policies and revokes the API roles' rights; the API itself connects as the database owner and is unaffected. `test_the_backends_tables_are_closed_to_the_public_api` runs this on a real PostgreSQL.
+- Uploaded files are in a **private** Storage bucket named by the server; nothing is reachable without the service key, and previews pass through the owner check first.
+- Chat tables are open only to their owner through RLS (below).
+
+## OCR in the browser
+
+The browser sends the text it read, one page at a time. The server accepts it only from the document's owner, only for pages it listed as damaged, only while OCR is started, and caps each page at 100,000 characters. The text is as untrusted as any uploaded document. The OCR engine and language files are served by the site itself, with no third-party CDN.
 
 ## Chat history
 

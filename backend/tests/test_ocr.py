@@ -169,3 +169,67 @@ def test_interrupted_ocr_starts_again(client, engine, document):
     while runner.run_once():
         pass
     assert state(client, document)["ocr"]["status"] == "completed"
+
+
+# --- OCR done in the browser (tesseract.js), for hosts that cannot run Tesseract ---
+
+
+def ocr_urls(document_id: str) -> tuple[str, str, str]:
+    base = f"/api/documents/{document_id}/ocr"
+    return f"{base}/pages", f"{base}/start", f"{base}/pages/2"
+
+
+def test_the_browser_reads_the_damaged_pages_and_the_server_rebuilds_the_document(client, document):
+    pages, start, page_two = ocr_urls(document)
+    assert state(client, document)["ocr"]["status"] == "offered"
+    assert client.get(pages).json() == {"pages": [2], "done": []}
+
+    assert client.put(page_two, json={"text": "browser read: holiday rules"}).status_code == 409  # not started
+    assert client.post(start).json()["ocr"]["status"] == "running"
+    assert client.put(f"{pages}/1", json={"text": "x"}).status_code == 400  # page 1 was fine
+    assert client.put(f"{pages}/9", json={"text": "x"}).status_code == 400
+
+    done = client.put(page_two, json={"text": "browser read: holiday rules"}).json()
+    assert done["ocr"]["status"] == "completed" and done["ocr"]["done_pages"] == 1
+    drain(client)
+    texts = " ".join(r["text"] for r in client.post("/api/search", json={"query": "holiday rules"}).json()["results"])
+    assert "browser read: holiday rules" in texts and MARKER not in texts  # the OCR text replaced the damaged text
+    assert "Parking is behind the office" in texts or client.post("/api/search", json={"query": "Parking"}).json()["results"]
+    assert client.put(page_two, json={"text": "again"}).status_code == 409  # finished: nothing more is taken
+
+
+def test_a_closed_tab_can_carry_on_where_it_stopped(client, make_pdf, monkeypatch):
+    monkeypatch.setattr(extraction, "is_damaged", lambda text: MARKER in text)
+    pdf = make_pdf(f"{MARKER} one", "Fine page", f"{MARKER} three")
+    document_id = upload(client, "two-damaged.pdf", pdf, PDF).json()["id"]
+    pages, start, _ = ocr_urls(document_id)
+    assert client.get(pages).json()["pages"] == [1, 3]
+    client.post(start)
+    assert client.put(f"{pages}/1", json={"text": "page one repaired"}).json()["ocr"]["done_pages"] == 1
+    # The tab closes. Later: ask what is left, start again, send the rest.
+    assert client.get(pages).json() == {"pages": [1, 3], "done": [1]}
+    assert client.post(start).json()["ocr"]["done_pages"] == 1
+    assert client.put(f"{pages}/3", json={"text": "page three repaired"}).json()["ocr"]["status"] == "completed"
+
+
+def test_browser_ocr_text_is_cleaned_and_only_the_owner_may_send_it(client, document):
+    from fastapi.testclient import TestClient
+
+    from tests.auth_helpers import bearer
+
+    pages, start, page_two = ocr_urls(document)
+    stranger = TestClient(client.app)
+    for call in (lambda: stranger.get(pages, headers=bearer("user-b")), lambda: stranger.post(start, headers=bearer("user-b")),
+                 lambda: stranger.put(page_two, json={"text": "x"}, headers=bearer("user-b"))):
+        assert call().status_code == 404
+    client.post(start)
+    assert client.put(page_two, json={"text": "x" * 200_001}).status_code == 422  # too long to accept
+    assert client.put(page_two, json={"text": "a\x00b"}).json()["ocr"]["status"] == "completed"
+
+
+def test_a_page_the_browser_could_not_read_marks_the_job_failed_and_it_can_be_retried(client, document):
+    pages, start, page_two = ocr_urls(document)
+    client.post(start)
+    failed = client.post(f"/api/documents/{document}/ocr/failed").json()
+    assert failed["ocr"]["status"] == "failed" and "browser" in failed["ocr"]["error_message"]
+    assert client.post(start).json()["ocr"]["status"] == "running"  # try again

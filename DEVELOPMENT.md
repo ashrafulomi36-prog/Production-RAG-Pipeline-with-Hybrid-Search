@@ -5,9 +5,9 @@ Setup and run commands are in [README.md](README.md).
 ## Tools
 
 - Node.js 20.9 or newer, npm
-- Python 3.12 or 3.13 (tests and the Docker image use 3.12)
+- Python 3.12 or 3.13
 - Git
-- Docker (optional: production image, local Postgres/Qdrant)
+- Docker (optional: only for the extra local services in infrastructure/docker-compose.yml)
 
 ## Dependencies
 
@@ -51,12 +51,12 @@ demo with `python -m app.seed_demo`. Backend tests sign their own tokens and nee
 no Supabase.
 
 Security and demo tests: `tests/test_auth.py`, `tests/test_demo.py`,
-`tests/test_demo_docs.py`. Check a server with `python -m app.check_deploy`.
+`tests/test_demo_docs.py`. Check a machine's models with `python -m app.check_deploy`. Serverless mode (`SERVERLESS=true`) is covered by `tests/test_serverless.py`, which needs `pip install pgserver psycopg2-binary`.
 
 ## Chat history
 
 Run `supabase/migrations/20261217000000_chat_history.sql` once in the Supabase SQL editor ([docs/CHAT-HISTORY.md](docs/CHAT-HISTORY.md)).
-Frontend unit tests: `npm test` (pure helpers). The row-level-security test needs `pip install pgserver psycopg2-binary`
+Frontend unit tests: `npm test` (pure helpers). `npm run dev` and `npm run build` first copy the OCR engine from `node_modules` into `public/ocr` (`scripts/copy-ocr-assets.mjs`); the Bengali and English language data in `public/ocr/lang` is committed (Tesseract `tessdata_fast` 4.1.0, Apache-2.0, checksums as in `backend/app/download_ocr.py`). The row-level-security test needs `pip install pgserver psycopg2-binary`
 and is skipped otherwise.
 
 ## Chat
@@ -148,7 +148,7 @@ site, so never put a secret there.
 
 ## Production
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). `infrastructure/docker-compose.prod.yml` runs the API and Caddy.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): GitHub, Vercel and Supabase only. Local development keeps using SQLite, embedded Qdrant and local files; set `VECTOR_BACKEND=pgvector` and `DATABASE_URL` to try Postgres locally.
 
 ## Optional services
 
