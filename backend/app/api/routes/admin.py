@@ -45,3 +45,12 @@ def seed_demo(request: Request, session: Database) -> dict:
         "remaining": len(demo.unfinished(session, state.settings)),
         "ocr": demo.needing_ocr(session, state.settings),
     }
+
+@router.post("/admin/demo/step", dependencies=[Depends(require_admin)])
+def step_demo(request: Request, session: Database) -> dict:
+    """Embed the next unfinished sample document for a few seconds. Repeat until remaining is 0."""
+    state = request.app.state
+    waiting = demo.unfinished(session, state.settings)
+    if waiting:
+        state.indexer.step(waiting[0], state.settings.index_step_seconds)
+    return {"remaining": len(demo.unfinished(session, state.settings))}
